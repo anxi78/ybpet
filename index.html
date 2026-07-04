@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>元宝宠物 — 你的元宝派AI宠物伙伴</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0e1a;
+    --bg-card: #111827;
+    --bg-card-hover: #1a2332;
+    --border: #1e293b;
+    --accent: #6366f1;
+    --accent-glow: rgba(99,102,241,.35);
+    --accent2: #06b6d4;
+    --text: #e2e8f0;
+    --text-dim: #94a3b8;
+    --text-bright: #f1f5f9;
+    --gold: #f59e0b;
+    --pink: #ec4899;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', 'Noto Sans SC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  #particles-canvas {
+    position: fixed; inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .hero {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    padding: 2rem;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(99,102,241,.15) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .hero-icon {
+    font-size: 5rem;
+    margin-bottom: 1rem;
+    animation: float 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 30px rgba(99,102,241,.4));
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-16px); }
+  }
+
+  .hero h1 {
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    font-weight: 900;
+    background: linear-gradient(135deg, #6366f1, #06b6d4, #ec4899);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.15;
+    margin-bottom: .75rem;
+  }
+
+  .hero p {
+    font-size: clamp(1rem, 2vw, 1.25rem);
+    color: var(--text-dim);
+    max-width: 600px;
+    margin-bottom: 2.5rem;
+  }
+
+  .hero-badges {
+    display: flex; gap: .75rem; flex-wrap: wrap; justify-content: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .badge {
+    padding: .35rem 1rem;
+    border-radius: 999px;
+    font-size: .85rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: rgba(30,41,59,.5);
+    backdrop-filter: blur(4px);
+  }
+  .badge.rare { border-color: #6366f1; color: #a5b4fc; }
+  .badge.epic { border-color: #8b5cf6; color: #c4b5fd; }
+  .badge.legendary { border-color: #f59e0b; color: #fcd34d; }
+  .badge.mythic { border-color: #ec4899; color: #f472b6; }
+
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .9rem 2.5rem;
+    border-radius: 14px;
+    font-size: 1.1rem; font-weight: 700;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    transition: all .3s;
+    text-decoration: none;
+    box-shadow: 0 4px 25px var(--accent-glow);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 40px var(--accent-glow);
+  }
+
+  .scroll-hint {
+    position: absolute; bottom: 2rem;
+    color: var(--text-dim); font-size: .85rem;
+    animation: bounce 2s infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(8px); }
+  }
+
+  .section {
+    position: relative; z-index: 1;
+    padding: 6rem 2rem;
+    max-width: 1200px; margin: 0 auto;
+  }
+
+  .section-title {
+    text-align: center;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 800;
+    margin-bottom: .5rem;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .section-sub {
+    text-align: center;
+    color: var(--text-dim);
+    margin-bottom: 4rem;
+    font-size: 1.05rem;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .feature-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    transition: all .35s cubic-bezier(.4,0,.2,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity .35s;
+  }
+  .feature-card:hover {
+    background: var(--bg-card-hover);
+    border-color: rgba(99,102,241,.3);
+    transform: translateY(-4px);
+  }
+  .feature-card:hover::before { opacity: 1; }
+
+  .feature-icon { font-size: 2.2rem; margin-bottom: .75rem; }
+  .feature-card h3 {
+    font-size: 1.15rem; font-weight: 700;
+    margin-bottom: .5rem;
+    color: var(--text-bright);
+  }
+  .feature-card p {
+    font-size: .92rem;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+
+  .rarity-showcase {
+    display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center;
+    margin-top: 3rem;
+  }
+  .rarity-item {
+    display: flex; flex-direction: column; align-items: center; gap: .35rem;
+    padding: 1.25rem 1.75rem;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    min-width: 100px;
+  }
+  .rarity-item .emoji { font-size: 2rem; }
+  .rarity-item .name { font-weight: 600; font-size: .85rem; }
+  .rarity-item .mult { font-size: .75rem; color: var(--text-dim); }
+  .rarity-item.common { border-color: #64748b; }
+  .rarity-item.rare { border-color: #6366f1; }
+  .rarity-item.epic { border-color: #8b5cf6; }
+  .rarity-item.legendary { border-color: #f59e0b; }
+  .rarity-item.mythic { border-color: #ec4899; }
+
+  .stats-row {
+    display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center;
+    margin: 3rem 0;
+  }
+  .stat-circle { width: 100px; text-align: center; }
+  .stat-ring {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: .9rem;
+    border: 3px solid;
+    margin: 0 auto .5rem;
+    background: var(--bg-card);
+  }
+  .stat-circle .label { font-size: .8rem; color: var(--text-dim); }
+  .stat-ring.strength { border-color: #ef4444; color: #fca5a5; }
+  .stat-ring.intelligence { border-color: #3b82f6; color: #93c5fd; }
+  .stat-ring.luck { border-color: #eab308; color: #fde047; }
+  .stat-ring.charisma { border-color: #ec4899; color: #f472b6; }
+  .stat-ring.zen { border-color: #22c55e; color: #86efac; }
+
+  .level-tiers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: .75rem;
+  }
+  .tier {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .75rem;
+    text-align: center;
+    font-size: .85rem;
+    transition: all .25s;
+  }
+  .tier:hover { border-color: var(--accent); }
+  .tier .tier-lv { font-weight: 700; color: var(--accent2); font-size: .75rem; }
+  .tier .tier-name { color: var(--text); }
+  .tier.highlight {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, rgba(245,158,11,.08), transparent);
+  }
+
+  .cta-section {
+    background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(6,182,212,.08));
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 4rem 2rem;
+    text-align: center;
+  }
+  .cta-section h2 {
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    font-weight: 800;
+    margin-bottom: 1rem;
+  }
+  .cta-section p {
+    color: var(--text-dim);
+    max-width: 500px; margin: 0 auto 2rem;
+  }
+
+  .join-btn {
+    display: inline-flex; align-items: center; gap: .6rem;
+    padding: 1rem 3rem;
+    border-radius: 14px;
+    font-size: 1.15rem; font-weight: 700;
+    background: linear-gradient(135deg, #6366f1, #06b6d4);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    transition: all .3s;
+    text-decoration: none;
+    box-shadow: 0 4px 30px rgba(99,102,241,.3);
+  }
+  .join-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 50px rgba(99,102,241,.4);
+  }
+
+  footer {
+    position: relative; z-index: 1;
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-dim);
+    font-size: .85rem;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 640px) {
+    .section { padding: 4rem 1.25rem; }
+    .features-grid { grid-template-columns: 1fr; }
+    .rarity-item { min-width: 80px; padding: 1rem; }
+    .level-tiers { grid-template-columns: repeat(2, 1fr); }
+    .stat-circle { width: 80px; }
+    .stat-ring { width: 60px; height: 60px; font-size: .8rem; }
+  }
+</style>
+</head>
+<body>
+<canvas id="particles-canvas"></canvas>
+
+<div class="hero">
+  <div class="hero-icon">🐾</div>
+  <h1>元宝宠物</h1>
+  <p>在你的 QQ 群里养一只独一无二的 AI 宠物<br>喂食、训练、对战、进化——开启你的宠物养成之旅</p>
+  <div class="hero-badges">
+    <span class="badge common">🐣 领养宠物</span>
+    <span class="badge rare">⚡ 稀有物种</span>
+    <span class="badge epic">🌟 炫彩变异</span>
+    <span class="badge legendary">⚔️ 实时对战</span>
+    <span class="badge mythic">🏆 综合排行</span>
+  </div>
+  <a class="btn-primary" href="https://yb.tencent.com/gp/i/HtQc7UXqfWRi" target="_blank" rel="noopener">
+    加入群聊 · 立即体验 →
+  </a>
+  <div class="scroll-hint">↓ 了解更多</div>
+</div>
+
+<section class="section">
+  <h2 class="section-title">核心玩法</h2>
+  <p class="section-sub">一个指令，无限可能</p>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🐣</div>
+      <h3>领养宠物</h3>
+      <p>发送「领养宠物」随机获得一只独一无二的伙伴，从 19+ 种物种中随机生成，每只都有专属性格与外貌描述。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🍖</div>
+      <h3>养成互动</h3>
+      <p>喂食、遛遛、玩耍、训练、睡觉、摸摸——多种互动指令，提升宠物属性与心情。稀有度越高，成长加成越多！</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⚔️</div>
+      <h3>实时对战</h3>
+      <p>发送「对战」自动匹配实力相当的对手，或「对战 名字」指定挑战。系统综合评分，10% 爆冷翻盘让战斗充满悬念！</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">✨</div>
+      <h3>炫彩变异</h3>
+      <p>1% 概率获得炫彩（Shiny）宠物！外观特效与普通宠物不同，是身份与运气的象征。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🏆</div>
+      <h3>综合排行榜</h3>
+      <p>全服宠物按力量、智力、运气、魅力、定力、等级、稀有度综合评分排名。谁是全服最强？一较高下！</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📈</div>
+      <h3>百级成长体系</h3>
+      <p>从幼年到永恒期，共计 100 个等级阶段。每次进化都带来属性飞跃，让养成的每一步都有成就感。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎁</div>
+      <h3>兑换码系统</h3>
+      <p>属性加点、经验值、宠物物种、增强道具——多种兑换码助力你的宠物成长之路。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <h3>批量操作</h3>
+      <p>「训练 50」「喂食 100」——支持批量指令，一键完成多次互动，省时省力。</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <h2 class="section-title">稀有度系统</h2>
+  <p class="section-sub">稀有度越高，成长倍率越高</p>
+  <div class="rarity-showcase">
+    <div class="rarity-item common">
+      <span class="emoji">🟤</span>
+      <span class="name">普通</span>
+      <span class="mult">×1 成长</span>
+    </div>
+    <div class="rarity-item rare">
+      <span class="emoji">🔵</span>
+      <span class="name">稀有</span>
+      <span class="mult">×2 成长</span>
+    </div>
+    <div class="rarity-item epic">
+      <span class="emoji">🟣</span>
+      <span class="name">史诗</span>
+      <span class="mult">×3 成长</span>
+    </div>
+    <div class="rarity-item legendary">
+      <span class="emoji">🟡</span>
+      <span class="name">传说</span>
+      <span class="mult">×4 成长</span>
+    </div>
+    <div class="rarity-item mythic">
+      <span class="emoji">🔴</span>
+      <span class="name">神话</span>
+      <span class="mult">×5 成长</span>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <h2 class="section-title">属性系统</h2>
+  <p class="section-sub">五大维度，决定宠物综合实力</p>
+  <div class="stats-row">
+    <div class="stat-circle">
+      <div class="stat-ring strength">力</div>
+      <span class="label">力量</span>
+    </div>
+    <div class="stat-circle">
+      <div class="stat-ring intelligence">智</div>
+      <span class="label">智力</span>
+    </div>
+    <div class="stat-circle">
+      <div class="stat-ring luck">运</div>
+      <span class="label">运气</span>
+    </div>
+    <div class="stat-circle">
+      <div class="stat-ring charisma">魅</div>
+      <span class="label">魅力</span>
+    </div>
+    <div class="stat-circle">
+      <div class="stat-ring zen">定</div>
+      <span class="label">定力</span>
+    </div>
+  </div>
+  <p style="text-align:center;color:var(--text-dim);font-size:.9rem;margin-top:-.5rem">
+    全部纳入综合评分，影响对战胜负与排名
+  </p>
+</section>
+<section class="section">
+  <h2 class="section-title">百级进化之路</h2>
+  <p class="section-sub">从幼年到永恒，见证宠物的蜕变</p>
+  <div class="level-tiers">
+    <div class="tier"><span class="tier-lv">Lv.0</span><br><span class="tier-name">幼年</span></div>
+    <div class="tier"><span class="tier-lv">Lv.1-10</span><br><span class="tier-name">成长期</span></div>
+    <div class="tier"><span class="tier-lv">Lv.11-20</span><br><span class="tier-name">成熟期</span></div>
+    <div class="tier"><span class="tier-lv">Lv.21-30</span><br><span class="tier-name">完全体</span></div>
+    <div class="tier"><span class="tier-lv">Lv.31-40</span><br><span class="tier-name">觉醒期</span></div>
+    <div class="tier highlight"><span class="tier-lv">Lv.41-60</span><br><span class="tier-name">超凡期 ✦</span></div>
+    <div class="tier highlight"><span class="tier-lv">Lv.61-80</span><br><span class="tier-name">涅槃期 ✦</span></div>
+    <div class="tier highlight"><span class="tier-lv">Lv.81-99</span><br><span class="tier-name">化神期 ✦</span></div>
+    <div class="tier highlight"><span class="tier-lv">Lv.100</span><br><span class="tier-name">永恒期 ★</span></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="cta-section">
+    <h2>🐾 现在就加入元宝派</h2>
+    <p>和一群热爱宠物的伙伴一起，开启你的宠物养成冒险！发送「领养宠物」开启你的第一只伙伴。</p>
+    <a class="join-btn" href="https://yb.tencent.com/gp/i/HtQc7UXqfWRi" target="_blank" rel="noopener">
+      加入群聊 🚀
+    </a>
+  </div>
+</section>
+
+<footer>元宝宠物 · 群聊宠物养成系统 · 加入群聊发送「帮助」查看所有指令</footer>
+
+<script>
+const canvas = document.getElementById('particles-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.vx = (Math.random() - 0.5) * .4;
+    this.vy = (Math.random() - 0.5) * .4;
+    this.r = Math.random() * 2 + .5;
+    this.alpha = Math.random() * .4 + .1;
+  }
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    if (this.x < 0 || this.x > W || this.y < 0 || this.y > H) this.reset();
+  }
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(99,102,241,${this.alpha})`;
+    ctx.fill();
+  }
+}
+
+const count = Math.min(80, Math.floor(W * H / 15000));
+for (let i = 0; i < count; i++) particles.push(new Particle());
+
+function drawLines() {
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 140) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(99,102,241,${.08 * (1 - dist / 140)})`;
+        ctx.lineWidth = .5;
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+function loop() {
+  ctx.clearRect(0, 0, W, H);
+  particles.forEach(p => { p.update(); p.draw(); });
+  drawLines();
+  requestAnimationFrame(loop);
+}
+loop();
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.style.opacity = '1';
+      entry.target.style.transform = 'translateY(0)';
+    }
+  });
+}, { threshold: .1 });
+
+document.querySelectorAll('.feature-card, .rarity-item, .stat-circle, .tier').forEach(el => {
+  el.style.opacity = '0';
+  el.style.transform = 'translateY(20px)';
+  el.style.transition = 'opacity .6s ease, transform .6s ease';
+  observer.observe(el);
+});
+</script>
+</body>
+</html>
